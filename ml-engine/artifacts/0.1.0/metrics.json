@@ -1,0 +1,184 @@
+{
+  "model_version": "0.1.0",
+  "task": "dew_point_residual_regression",
+  "created_at": "2026-12-23T04:24:30+00:00",
+  "data": {
+    "source": "synthetic_fixture",
+    "synthetic": true,
+    "path": "tests\\fixtures\\synthetic_climate_3zones.csv",
+    "rows": 26280,
+    "zones": [
+      "buenos_aires",
+      "neuquen_patagonia",
+      "rosario_litoral"
+    ],
+    "time_range": [
+      "2025-01-01 00:00:00",
+      "2025-12-31 23:00:00"
+    ],
+    "attribution": "fixture sintetica generada por ml_engine.synthetic (sin licencia externa)"
+  },
+  "validation": {
+    "strategy": "expanding_window_time_series_cv",
+    "shuffle": false,
+    "n_splits": 5,
+    "min_train_frac": 0.4,
+    "metric": "mae_c"
+  },
+  "metrics": {
+    "magnus_baseline": {
+      "mae_c": 0.1188,
+      "rmse_c": 0.1492,
+      "max_abs_error_c": 0.6617,
+      "per_zone_mae_c": {
+        "neuquen_patagonia": 0.1187,
+        "rosario_litoral": 0.1193,
+        "buenos_aires": 0.1182
+      }
+    },
+    "learned_residual_model": {
+      "mae_c": 0.1192,
+      "rmse_c": 0.1497,
+      "max_abs_error_c": 0.6507,
+      "per_zone_mae_c": {
+        "neuquen_patagonia": 0.1193,
+        "rosario_litoral": 0.1198,
+        "buenos_aires": 0.1184
+      },
+      "per_fold": [
+        {
+          "fold": 1,
+          "n_train": 10512,
+          "n_test": 3153,
+          "mae_c": 0.1223,
+          "baseline_mae_c": 0.1212,
+          "test_start": "2025-05-27 00:00:00",
+          "test_end": "2025-07-09 18:00:00"
+        },
+        {
+          "fold": 2,
+          "n_train": 13665,
+          "n_test": 3153,
+          "mae_c": 0.117,
+          "baseline_mae_c": 0.1166,
+          "test_start": "2025-07-09 19:00:00",
+          "test_end": "2025-08-22 13:00:00"
+        },
+        {
+          "fold": 3,
+          "n_train": 16818,
+          "n_test": 3153,
+          "mae_c": 0.1202,
+          "baseline_mae_c": 0.12,
+          "test_start": "2025-08-22 14:00:00",
+          "test_end": "2025-10-05 08:00:00"
+        },
+        {
+          "fold": 4,
+          "n_train": 19971,
+          "n_test": 3153,
+          "mae_c": 0.117,
+          "baseline_mae_c": 0.1168,
+          "test_start": "2025-10-05 09:00:00",
+          "test_end": "2025-11-18 03:00:00"
+        },
+        {
+          "fold": 5,
+          "n_train": 23124,
+          "n_test": 3156,
+          "mae_c": 0.1193,
+          "baseline_mae_c": 0.1191,
+          "test_start": "2025-11-18 04:00:00",
+          "test_end": "2025-12-31 23:00:00"
+        }
+      ]
+    }
+  },
+  "economizer_by_zone": {
+    "neuquen_patagonia": {
+      "free_cooling": {
+        "hours": 4269,
+        "fraction": 0.4873
+      },
+      "mixed": {
+        "hours": 2780,
+        "fraction": 0.3174
+      },
+      "mechanical": {
+        "hours": 1711,
+        "fraction": 0.1953
+      }
+    },
+    "rosario_litoral": {
+      "free_cooling": {
+        "hours": 2638,
+        "fraction": 0.3011
+      },
+      "mixed": {
+        "hours": 640,
+        "fraction": 0.0731
+      },
+      "mechanical": {
+        "hours": 5482,
+        "fraction": 0.6258
+      }
+    },
+    "buenos_aires": {
+      "free_cooling": {
+        "hours": 2299,
+        "fraction": 0.2624
+      },
+      "mixed": {
+        "hours": 816,
+        "fraction": 0.0932
+      },
+      "mechanical": {
+        "hours": 5645,
+        "fraction": 0.6444
+      }
+    }
+  },
+  "pue_by_zone": {
+    "neuquen_patagonia": {
+      "pue_mean": 1.1474,
+      "pue_min": 1.09,
+      "pue_max": 1.3319,
+      "free_cooling_hours": 7049,
+      "free_cooling_fraction": 0.8047,
+      "samples": 8760
+    },
+    "rosario_litoral": {
+      "pue_mean": 1.2232,
+      "pue_min": 1.09,
+      "pue_max": 1.3405,
+      "free_cooling_hours": 3278,
+      "free_cooling_fraction": 0.3742,
+      "samples": 8760
+    },
+    "buenos_aires": {
+      "pue_mean": 1.2284,
+      "pue_min": 1.09,
+      "pue_max": 1.3423,
+      "free_cooling_hours": 3115,
+      "free_cooling_fraction": 0.3556,
+      "samples": 8760
+    }
+  },
+  "gate_fase1": {
+    "mae_threshold_c": 0.5,
+    "learned_mae_c": 0.1192,
+    "baseline_mae_c": 0.1188,
+    "passed": true,
+    "status": "provisional_synthetic",
+    "pending": "Re-evaluar con el dataset productivo Green AI Telemetry (MIT) cargado en data/silver/ para cerrar el gate de Fase 1."
+  },
+  "confidence": {
+    "flag": "low",
+    "domain_shift": true,
+    "reasons": [
+      "entrenado con fixtures sinteticas, no con telemetria real",
+      "Green AI Telemetry (EE. UU.) aun no cargado: shift de dominio respecto de DCs argentinos",
+      "sin validacion contra telemetria del design partner (MMP/PMF)"
+    ]
+  }
+}

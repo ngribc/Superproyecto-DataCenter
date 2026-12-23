@@ -1,0 +1,9 @@
+{
+  "model_version": "0.1.0",
+  "files": {
+    "metrics.json": "dca0ad5600816379e0604f825c3dca9795ac1873d7924666679e251a935b4f00",
+    "model.joblib": "c7190df885690b2342a8ae384d5f860b0dc174d2486e10858f5f1484d79d7694"
+  },
+  "license_notes": "Codigo: ver repositorio. Datos de entrenamiento actuales: fixtures sinteticas. Dataset productivo previsto: Green AI Data Center Telemetry (MIT) — incluir copyright/licencia MIT en el producto; clima SMN (CC BY 4.0) — atribucion obligatoria.",
+  "reproduce": "cd ml-engine && python -m ml_engine.train"
+}
