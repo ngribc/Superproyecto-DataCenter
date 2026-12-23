@@ -1,0 +1,159 @@
+{
+  "schema_version": 1,
+  "description": "Registro de gobernanza de licencias de datasets de EcoGrid DC Argentina. Cubre el 100% de los datasets listados en README.md, DataCenterDatasets.MD y en la matriz del plan .kilo/plans/1797978537939-ecogrid-pmf-mmp-trl.md. Gate: 'productivo' = entra a data/raw|silver|gold; 'cuarentena-experimental' = solo data/experimental/, nunca en rutas productivas ni expuesto por API.",
+  "governance_rules": [
+    "Ningun dataset con licencia 'no especificada/mixta' entra en rutas de datos productivas (data/raw, data/silver, data/gold).",
+    "Los datasets en cuarentena viven solo en data/experimental/ y quedan excluidos del producto comercial hasta revisar su Data Card en Kaggle.",
+    "Cada tabla en Gold lleva los tags: source, license, attribution_required, ingested_at.",
+    "El registro de licencias es requisito previo a que ingestion-api baje datos."
+  ],
+  "datasets": [
+    {
+      "id": "cammresa_matriz_energetica",
+      "dataset": "Matriz energetica CAMMESA",
+      "origen": "datos.gob.ar",
+      "origen_url": "https://datos.gob.ar/dataset?tags=CAMMESA",
+      "licencia": "CC BY 4.0",
+      "uso_comercial": true,
+      "atribucion_requerida": true,
+      "gate": "productivo",
+      "capa_destino": "bronze/gold",
+      "atribucion_texto": "Fuente: CAMMESA via Datos Argentina (CC BY 4.0). Se indican los cambios realizados.",
+      "notas": "Motor 1 (workload shifting): generacion renovable/termica y demanda. Uso en data/raw (bronze) y features gold."
+    },
+    {
+      "id": "smn_clima_horario",
+      "dataset": "Clima horario SMN",
+      "origen": "datos.gob.ar / Servicio Meteorologico Nacional",
+      "origen_url": "https://www.datos.gob.ar/dataset?tags=humedad",
+      "licencia": "CC BY 4.0",
+      "uso_comercial": true,
+      "atribucion_requerida": true,
+      "gate": "productivo",
+      "capa_destino": "bronze/gold",
+      "atribucion_texto": "Fuente: Servicio Meteorologico Nacional (SMN) via Datos Argentina (CC BY 4.0).",
+      "notas": "Motor 2 (free cooling): temperatura, humedad y punto de rocio horario por zona (Neuquen, Rosario, Buenos Aires)."
+    },
+    {
+      "id": "guma_demanda",
+      "dataset": "Demanda GUMA (Sec. Energia)",
+      "origen": "datos.gob.ar (Secretaria de Energia)",
+      "origen_url": "https://www.datos.gob.ar/sq/dataset?groups=ener&tags=CAMMESA",
+      "licencia": "CC BY 4.0",
+      "uso_comercial": true,
+      "atribucion_requerida": true,
+      "gate": "productivo",
+      "capa_destino": "bronze/gold",
+      "atribucion_texto": "Fuente: Secretaria de Energia (GUMA) via Datos Argentina (CC BY 4.0).",
+      "notas": "Motor 1 advisory: bandas tarifarias y demanda para el desplazamiento de cargas."
+    },
+    {
+      "id": "green_ai_telemetry",
+      "dataset": "Green AI Data Center Telemetry",
+      "origen": "Kaggle (DeepLumiere)",
+      "origen_url": "https://www.kaggle.com/datasets/deeplumiere/green-ai-data-center-telemetry-dataset",
+      "licencia": "MIT",
+      "uso_comercial": true,
+      "atribucion_requerida": true,
+      "gate": "productivo",
+      "capa_destino": "bronze/gold",
+      "atribucion_texto": "Copyright del dataset original; incluir aviso de copyright y licencia MIT en el producto/repositorio.",
+      "notas": "PoC Motor 2 / ML: telemetria de PUE y cooling. Es de EEUU (shift de dominio: flag de confianza en modelos)."
+    },
+    {
+      "id": "global_dc_energy_footprints",
+      "dataset": "Global Data Centre Energy Footprints",
+      "origen": "Kaggle (TheDevastator)",
+      "origen_url": "https://www.kaggle.com/datasets/thedevastator/global-data-centre-energy-footprints",
+      "licencia": "CC0 1.0",
+      "uso_comercial": true,
+      "atribucion_requerida": false,
+      "gate": "productivo",
+      "capa_destino": "bronze/gold",
+      "atribucion_texto": "",
+      "notas": "Benchmark de TCO/carbono para el Motor 3 (site selection). Dominio publico, sin restricciones."
+    },
+    {
+      "id": "snih",
+      "dataset": "SNIH (Sistema Nacional de Informacion Hidrica)",
+      "origen": "snih.hidricosargentina.gob.ar",
+      "origen_url": "https://snih.hidricosargentina.gob.ar/",
+      "licencia": "CC (atribucion)",
+      "uso_comercial": true,
+      "atribucion_requerida": true,
+      "gate": "productivo",
+      "capa_destino": "gold",
+      "atribucion_texto": "Fuente: Subsecretaria de Recursos Hidricos - SNIH (citar la fuente).",
+      "notas": "Dimension agua/WUE del Motor 3: caudales, niveles, temperatura y calidad del agua."
+    },
+    {
+      "id": "ina_alerta_hidrologica",
+      "dataset": "Alerta Hidrologica INA (SIyAH)",
+      "origen": "alerta.ina.gob.ar",
+      "origen_url": "https://alerta.ina.gob.ar/",
+      "licencia": "Publico estatal + atribucion",
+      "uso_comercial": true,
+      "atribucion_requerida": true,
+      "gate": "productivo",
+      "capa_destino": "gold",
+      "atribucion_texto": "Fuente: Instituto Nacional del Agua (INA), datos publicos estatales con atribucion.",
+      "notas": "Niveles, caudales y pronosticos (Cuenca del Plata / Rio Parana) para WUE y cuencas."
+    },
+    {
+      "id": "disponibilidad_agua",
+      "dataset": "Disponibilidad de Agua (Datos Argentina)",
+      "origen": "datos.gob.ar",
+      "origen_url": "https://datos.gob.ar/es_AR/dataset/ambiente-disponibilidad-agua",
+      "licencia": "CC BY 4.0",
+      "uso_comercial": true,
+      "atribucion_requerida": true,
+      "gate": "productivo",
+      "capa_destino": "gold",
+      "atribucion_texto": "Fuente: Datos Argentina (CC BY 4.0).",
+      "notas": "Penalizacion de zonas aridas (Cuyo, Patagonia) en el site selection; free cooling seco vs. torres evaporativas."
+    },
+    {
+      "id": "binas",
+      "dataset": "Portal Publico BINAS",
+      "origen": "datos abiertos (infraestructura hidrica nacional)",
+      "origen_url": "https://www.argentina.gob.ar/servicios/binas",
+      "licencia": "Publico nacional",
+      "uso_comercial": true,
+      "atribucion_requerida": true,
+      "gate": "productivo",
+      "capa_destino": "gold",
+      "atribucion_texto": "Fuente: BINAS - datos abiertos de infraestructura nacional.",
+      "notas": "Referencia de infraestructura hidrica por localidad para el Motor 3."
+    },
+    {
+      "id": "cooling_tower_optimization",
+      "dataset": "Cooling Tower Optimization",
+      "origen": "Kaggle (Ziya07)",
+      "origen_url": "https://www.kaggle.com/datasets/ziya07/cooling-tower-optimization-dataset",
+      "licencia": "No especificada / mixta",
+      "uso_comercial": false,
+      "atribucion_requerida": true,
+      "gate": "cuarentena-experimental",
+      "capa_destino": "data/experimental/",
+      "atribucion_texto": "Pendiente de revisar la Data Card de Kaggle.",
+      "notas": "CUARENTENA: excluido del producto comercial y de rutas productivas hasta verificar licencia (si es Unknown o CC BY-NC no es apto para uso comercial sin permiso). No se expone por API."
+    },
+    {
+      "id": "data_center_cold_source_control",
+      "dataset": "Data Center Cold Source Control",
+      "origen": "Kaggle (Programmer3)",
+      "origen_url": "",
+      "licencia": "No especificada / mixta",
+      "uso_comercial": false,
+      "atribucion_requerida": true,
+      "gate": "cuarentena-experimental",
+      "capa_destino": "data/experimental/",
+      "atribucion_texto": "Pendiente de verificar licencia en su pagina de Kaggle.",
+      "notas": "CUARENTENA: verificar en Kaggle si tiene etiqueta CC0, CC BY o MIT antes de integrarlo en un producto pago. Solo data/experimental/."
+    }
+  ],
+  "quarantine_ids": [
+    "cooling_tower_optimization",
+    "data_center_cold_source_control"
+  ]
+}
