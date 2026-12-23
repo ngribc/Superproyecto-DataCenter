@@ -21,6 +21,7 @@ from core.contracts import (
     CONTRACTS,
     CammresaMatrizEnergeticaV1,
     GumaDemandaV1,
+    GreenAiTelemetryRealV1,
     GreenAiTelemetryV1,
     InaAlertaHidrologicaV1,
     SmnClimaHorarioV1,
@@ -120,6 +121,24 @@ VALID_SAMPLES: dict[str, dict] = {
         "outdoor_temp_c": 31.2,
         "humidity_pct": 44.0,
     },
+    # Esquema REAL del archivo de Kaggle (contrato nuevo de Fase 1).
+    "green_ai_telemetry_real": {
+        "server_type": "Compute",
+        "cooling_type": "Air",
+        "datacenter_region": "NA",
+        "time_of_day": "Peak",
+        "workload_intensity": 0.369,
+        "cpu_utilization": 31.054,
+        "memory_utilization": 60.041,
+        "network_throughput_gbps": 18.391,
+        "inlet_temperature_c": 24.524,
+        "cooling_efficiency": 0.883,
+        "power_consumption_kw": 58.524,
+        "carbon_emission_kg": 34.783,
+        "compute_cost_usd": 3.788,
+        "pue": 1.594,
+        "energy_efficiency_class": "Low",
+    },
 }
 
 
@@ -144,7 +163,7 @@ def _load_licenses() -> dict:
 
 
 def test_core_package_imports():
-    """Gate Fase 0: core/ compila e importa y registra los 6 contratos."""
+    """Gate Fase 0: core/ compila e importa y registra los contratos v1."""
     import core  # noqa: F401
 
     assert set(CONTRACTS) == set(VALID_SAMPLES)
@@ -285,7 +304,7 @@ def test_extra_fields_rejected(source):
 
 
 def test_all_plan_sources_have_a_contract():
-    """Las 6 fuentes del plan tienen contrato v1."""
+    """Las 6 fuentes del plan + el esquema real de Green AI tienen contrato v1."""
     assert set(CONTRACTS) == {
         "cammresa",
         "smn",
@@ -293,6 +312,7 @@ def test_all_plan_sources_have_a_contract():
         "snih",
         "ina",
         "green_ai_telemetry",
+        "green_ai_telemetry_real",
     }
     assert CammresaMatrizEnergeticaV1.schema_version == "1"
     assert SmnClimaHorarioV1.schema_version == "1"
@@ -300,3 +320,7 @@ def test_all_plan_sources_have_a_contract():
     assert SniHEstacionV1.schema_version == "1"
     assert InaAlertaHidrologicaV1.schema_version == "1"
     assert GreenAiTelemetryV1.schema_version == "1"
+    assert GreenAiTelemetryRealV1.schema_version == "1"
+    # Contrato nuevo sin breaking change: las dos claves de Green AI coexisten.
+    assert CONTRACTS["green_ai_telemetry"] is GreenAiTelemetryV1
+    assert CONTRACTS["green_ai_telemetry_real"] is GreenAiTelemetryRealV1

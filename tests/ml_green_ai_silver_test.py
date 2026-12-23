@@ -101,10 +101,19 @@ def test_real_dataset_has_no_dew_point_inputs(green_ai):
 
 
 def test_core_contract_v1_does_not_match_real_dataset(green_ai):
-    """Hallazgo documentado: GreenAiTelemetryV1 de Fase 0 no describe el real."""
+    """Hallazgo documentado: GreenAiTelemetryV1 de Fase 0 no describe el real.
+
+    Cubierto ahora por el contrato nuevo GreenAiTelemetryRealV1 (ver
+    tests/green_ai_contract_test.py); v1 se mantiene intacto para la fuente
+    con clima exterior que espera el Motor 2.
+    """
+    from core.contracts import GreenAiTelemetryRealV1
+
     row = green_ai.iloc[0].to_dict()
     with pytest.raises(Exception):
         GreenAiTelemetryV1.model_validate(row)  # extra="forbid" -> campos distintos
+    # El contrato nuevo si acepta el esquema real.
+    GreenAiTelemetryRealV1.model_validate(row)
     # El contrato si acepta la forma supuesta en Fase 0 (documentada en README).
     GreenAiTelemetryV1.model_validate(
         {

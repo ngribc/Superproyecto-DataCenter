@@ -5,7 +5,7 @@
 ```
 $ python -m venv .venv
 $ .venv/Scripts/python -m pytest tests -q
-68 passed in 44.33s      (exit code 0)
+82 passed in 46.45s      (exit code 0)
 ```
 
 > Nota de entorno: el Python global de la máquina lo comparten los tres
@@ -16,11 +16,12 @@ $ .venv/Scripts/python -m pytest tests -q
 > `.gitignore`). Los artefactos de `artifacts/0.1.0/` se regeneraron con ese
 > venv para que el `model.joblib` sea descargable en él.
 
-Incluye los 29 tests de contratos de Fase 0 (`tests/contracts_test.py`) + 32
-tests de Fase 1 sobre fixtures (`tests/ml_physics_test.py`,
-`tests/ml_economizer_test.py`, `tests/ml_pue_test.py`,
-`tests/ml_pipeline_test.py`) + 7 tests del dataset real en Silver
-(`tests/ml_green_ai_silver_test.py`).
+Desglose: 32 tests de contratos/licencias de Fase 0 (`tests/contracts_test.py`,
+ahora con la muestra y el registro del contrato real) + 32 tests de Fase 1 sobre
+fixtures (`tests/ml_physics_test.py`, `tests/ml_economizer_test.py`,
+`tests/ml_pue_test.py`, `tests/ml_pipeline_test.py`) + 7 tests del dataset real
+en Silver (`tests/ml_green_ai_silver_test.py`) + 11 tests de los dos contratos
+de Green AI (`tests/green_ai_contract_test.py`).
 
 ## 2. Archivos creados
 
@@ -163,22 +164,27 @@ Gate de Fase 1 (re-definido para poder medirlo):
    `medium` y `domain_shift` recalibrado (los datos siguen siendo de EEUU/SMN,
    no de un design partner).
 
-### Cambio de contrato necesario (para Arquitecto / Integrador — NO implementado aquí)
+### Cambio de contrato (APLICADO en este worker — ver commit de Fase 1)
 
-No se tocó `core/contracts.py` (los contratos son compartidos y versionados;
-el cambio lo revisa el Arquitecto / Integrador). Queda documentado:
+Aplicado en `core/contracts.py` sin romper el v1 (regla de versionado de
+`CONTEXT.md`: sin breaking changes sin migración explícita):
 
-- **Opción 1 (recomendada): contrato nuevo** `GreenAiTelemetryRealV1` con el
-  esquema medido: `server_type, cooling_type, datacenter_region, time_of_day`
-  (categóricos), `workload_intensity, cpu_utilization, memory_utilization,
+- **Nuevo contrato `GreenAiTelemetryRealV1`** (clave
+  `green_ai_telemetry_real`) con el esquema medido: `server_type,
+  cooling_type, datacenter_region, time_of_day` (categóricos con `Literal`) y
+  `workload_intensity, cpu_utilization, memory_utilization,
   network_throughput_gbps, inlet_temperature_c, cooling_efficiency,
   power_consumption_kw, carbon_emission_kg, compute_cost_usd, pue,
-  energy_efficiency_class`. `GreenAiTelemetryV1` queda como está para no
-  romper nada (es el esquema *esperado* de una telemetría de DC con clima
-  exterior, que es lo que necesitará el Motor 2 en MMP/PMF).
-- **Opción 2: `GreenAiTelemetryV2` + migración explícita** solo si se decide
-  que el contrato debe describir el dataset real; exige el proceso de Fase 0:
-  sin breaking changes sin migración documentada.
+  energy_efficiency_class` con rangos.
+- **`GreenAiTelemetryV1` queda intacto** (misma clave, mismos campos, mismo
+  comportamiento): sigue describiendo la telemetría de DC con clima exterior
+  que necesitará el Motor 2 en MMP/PMF. Las dos claves coexisten en
+  `CONTRACTS` / `CONTRACT_VERSIONS`, ambas en `schema_version = "1"` (contrato
+  nuevo, no V2: no hay payload previo que dejar de aceptar).
+- **Cobertura de tests**: `tests/contracts_test.py` (registro y muestras de
+  ambos), `tests/green_ai_contract_test.py` (acepta/rechaza cruzado, rangos,
+  alineación con el esquema Pandera de Silver y las 10 000 filas reales
+  validadas contra el contrato) y `tests/ml_green_ai_silver_test.py`.
 - Ojo con la región `NA` (North America): cualquier conector debe leer el CSV
   con `keep_default_na=False`, o `NA` se pierde como NaN (3 990 filas).
 
