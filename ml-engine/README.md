@@ -56,11 +56,21 @@ Regenerar: `cd ml-engine && python -m ml_engine.train` (determinista, semilla 0)
 
 ### Estado de datos
 
-Hoy todo el entrenamiento sale de **fixtures sintéticas** (`tests/fixtures/`,
-marcadas con columna `synthetic` y su propio README): `data/silver/` está vacío.
-La interfaz `load_climate()/load_telemetry()` ya está preparada para enchufar
-las tablas validadas de wt-batch en `data/silver/` sin cambiar el pipeline.
+- **Silver real (Fase 1, segundo pase):** `data/silver/green_ai_dc_energy_efficiency.parquet`
+  — Green AI Data Center Telemetry (Kaggle/DeepLumiere, MIT) validado con
+  `GreenAiTelemetrySilverSchema` + sidecar de lineage; loader
+  `load_green_ai_telemetry()`. Trajo `pue`, `inlet_temperature_c`,
+  `power_consumption_kw` y demas, **pero no trae humedad, temperatura exterior
+  ni punto de rocío** → no sirve para el MAE de rocío del gate.
+- **Silver de clima:** todavía no existe; hasta que wt-ingestion/wt-batch dejen
+  el clima horario observado del SMN (`timestamp/zone/temp_c/rh_pct[,
+  dew_point_c]`), `load_climate(allow_synthetic=False)` lanza
+  `NoValidatedDataError`.
+- **Fixtures de desarrollo:** `tests/fixtures/` (marcadas con columna
+  `synthetic` y su propio README), usadas solo con `allow_synthetic=True`.
 
-**Gate Fase 1 pendiente:** MAE dentro de umbral con el dataset productivo
-*Green AI Data Center Telemetry* (MIT) cargado en `data/silver/`; el gate actual
-es `provisional_synthetic` con `confidence.flag = low` y `domain_shift = true`.
+**Gate Fase 1: NO CERRADO** — `gate_fase1.status = provisional_synthetic`,
+`confidence.flag = low`, `domain_shift = true`. Definición del gate para
+cerrarlo con datos observados (SMN horario en `data/silver/`) y el cambio de
+contrato de Green AI pendiente de Arquitecto/Integrador están en
+[`PHASE1_REPORT.md`](PHASE1_REPORT.md).

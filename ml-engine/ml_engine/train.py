@@ -298,8 +298,10 @@ def train_and_export(
             "passed": bool(gate_ok),
             "status": "provisional_synthetic" if synthetic else "evaluated_on_silver",
             "pending": (
-                "Re-evaluar con el dataset productivo Green AI Telemetry (MIT) "
-                "cargado en data/silver/ para cerrar el gate de Fase 1."
+                "Green AI Telemetry (cargado en data/silver/ en Fase 1) no trae "
+                "clima observado: medir el MAE real con humedad/temperatura "
+                "exterior observadas o punto de rocío observado del SMN "
+                "horario en data/silver/ (wt-ingestion / wt-batch)."
             ),
         },
         "confidence": {

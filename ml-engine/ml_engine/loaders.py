@@ -19,14 +19,20 @@ from pathlib import Path
 
 import pandas as pd
 
-from .schemas import ClimateSilverSchema, TelemetrySilverSchema
+from .schemas import (
+    ClimateSilverSchema,
+    GreenAiTelemetrySilverSchema,
+    TelemetrySilverSchema,
+)
 
 __all__ = [
     "DATA_ROOT",
     "FIXTURES_DIR",
+    "GREEN_AI_SILVER_PATH",
     "NoValidatedDataError",
     "load_climate",
     "load_fixture",
+    "load_green_ai_telemetry",
     "load_telemetry",
 ]
 
@@ -37,9 +43,14 @@ SILVER_DIR = DATA_ROOT / "silver"
 RAW_DIR = DATA_ROOT / "raw"
 FIXTURES_DIR = REPO_ROOT / "tests" / "fixtures"
 
+#: Tabla Silver del dataset Green AI real (ver scripts/silverize_green_ai.py).
+GREEN_AI_SILVER_PATH = SILVER_DIR / "green_ai_dc_energy_efficiency.parquet"
+
 #: Sufijos/fragmentos que identifican tablas de clima y telemetria en silver.
 _CLIMATE_HINTS = ("clima", "climate", "weather", "smn")
-_TELEMETRY_HINTS = ("telemetry", "telemetria", "green_ai", "greenai")
+#: Solo la telemetria de producto (esquema TelemetrySilverSchema). El dataset
+#: Green AI real tiene su propio esquema y su propio loader.
+_TELEMETRY_HINTS = ("telemetry", "telemetria")
 
 
 class NoValidatedDataError(RuntimeError):
@@ -142,3 +153,25 @@ def load_telemetry(*, allow_synthetic: bool = False) -> pd.DataFrame:
         )
     df = load_fixture("synthetic_dc_telemetry.csv")
     return _finalize(df, TelemetrySilverSchema, "synthetic_fixture", None)
+
+
+def load_green_ai_telemetry() -> pd.DataFrame:
+    """Green AI Data Center Telemetry real (Kaggle/DeepLumiere, MIT) desde Silver.
+
+    Solo datos validados: el CSV de ``data/raw/`` pasa por el esquema Pandera en
+    ``scripts/silverize_green_ai.py`` antes de llegar a ``data/silver/``; este
+    loader nunca toca ``data/raw/``.
+    """
+    if not GREEN_AI_SILVER_PATH.exists():
+        raise NoValidatedDataError(
+            "Falta data/silver/green_ai_dc_energy_efficiency.parquet. "
+            "Generalo con: python ml-engine/scripts/silverize_green_ai.py"
+        )
+    df = _read_table(GREEN_AI_SILVER_PATH)
+    validated = _finalize(
+        df, GreenAiTelemetrySilverSchema, "silver", GREEN_AI_SILVER_PATH
+    )
+    validated.attrs["dataset"] = "green_ai_telemetry"
+    validated.attrs["license"] = "MIT"
+    validated.attrs["attribution_required"] = True
+    return validated

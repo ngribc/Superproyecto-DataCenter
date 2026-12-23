@@ -1,0 +1,35 @@
+{
+  "table": "green_ai_dc_energy_efficiency.parquet",
+  "source": "kaggle:deeplumiere/green-ai-data-center-telemetry-dataset",
+  "source_url": "https://www.kaggle.com/datasets/deeplumiere/green-ai-data-center-telemetry-dataset",
+  "license": "MIT",
+  "attribution_required": true,
+  "attribution_text": "Fuente: Green AI Data Center Telemetry Dataset, Kaggle (DeepLumiere), licencia MIT - https://www.kaggle.com/datasets/deeplumiere/green-ai-data-center-telemetry-dataset. Copyright del dataset original; incluir aviso de copyright y licencia MIT en el producto/repositorio. Cambios: limpieza y validacion de esquema (Bronze -> Silver).",
+  "license_registry": "core/licenses.json -> green_ai_telemetry (gate: productivo)",
+  "validated_with": "GreenAiTelemetrySilverSchema",
+  "schema_version": "1",
+  "rows": 10000,
+  "columns": [
+    "server_type",
+    "cooling_type",
+    "datacenter_region",
+    "time_of_day",
+    "workload_intensity",
+    "cpu_utilization",
+    "memory_utilization",
+    "network_throughput_gbps",
+    "inlet_temperature_c",
+    "cooling_efficiency",
+    "power_consumption_kw",
+    "carbon_emission_kg",
+    "compute_cost_usd",
+    "pue",
+    "energy_efficiency_class"
+  ],
+  "bronze_path": "data\\raw\\green_ai_telemetry\\green_ai_datacenter.csv",
+  "ingested_at": "2026-12-23T04:38:55+00:00",
+  "lineage": [
+    "data/raw/green_ai_telemetry/green_ai_datacenter.csv"
+  ],
+  "notes": "El dataset real no trae timestamp, humedad, temperatura exterior ni punto de rocío: no sirve por sí solo para el MAE de punto de rocío del gate de Fase 1 (ver ml-engine/PHASE1_REPORT.md)."
+}

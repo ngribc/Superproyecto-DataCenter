@@ -1,8 +1,8 @@
 {
   "model_version": "0.1.0",
   "files": {
-    "metrics.json": "dca0ad5600816379e0604f825c3dca9795ac1873d7924666679e251a935b4f00",
-    "model.joblib": "c7190df885690b2342a8ae384d5f860b0dc174d2486e10858f5f1484d79d7694"
+    "metrics.json": "b4740f5208608b8e825892e165e33910b82c416065965fb068dfb2967567cae4",
+    "model.joblib": "a92f4b542f6630c484533afa2e6e09f8b23c8b5b9988854c58db9a2d0df0291d"
   },
   "license_notes": "Codigo: ver repositorio. Datos de entrenamiento actuales: fixtures sinteticas. Dataset productivo previsto: Green AI Data Center Telemetry (MIT) — incluir copyright/licencia MIT en el producto; clima SMN (CC BY 4.0) — atribucion obligatoria.",
   "reproduce": "cd ml-engine && python -m ml_engine.train"

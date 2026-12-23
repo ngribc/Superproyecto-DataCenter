@@ -1,3 +1,9 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+.venv/
+
+# Bronze (data/raw/) es data descargable/regenerable: no se versiona.
+data/raw/**
+!data/raw/**/
+!data/raw/**/README.md

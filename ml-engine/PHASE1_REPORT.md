@@ -3,13 +3,24 @@
 ## 1. Evidencia: pytest en verde
 
 ```
-$ python -m pytest tests -q
-61 passed in 59.04s      (exit code 0)
+$ python -m venv .venv
+$ .venv/Scripts/python -m pytest tests -q
+68 passed in 44.33s      (exit code 0)
 ```
 
+> Nota de entorno: el Python global de la máquina lo comparten los tres
+> worktrees y quedó con `pytest 7.4.3` incompatible con `pytest-asyncio 0.24`
+> (`ImportError: cannot import name 'FixtureDef'`), así que el gate se corre en
+> el venv aislado `.venv/` (pytest 8.3.5, pandas 3.1.2, pandera 0.37.1,
+> scikit-learn 1.10.0, joblib 1.6.0, pyarrow 27.0.0; `.venv/` está en
+> `.gitignore`). Los artefactos de `artifacts/0.1.0/` se regeneraron con ese
+> venv para que el `model.joblib` sea descargable en él.
+
 Incluye los 29 tests de contratos de Fase 0 (`tests/contracts_test.py`) + 32
-tests nuevos de Fase 1 (`tests/ml_physics_test.py`, `tests/ml_economizer_test.py`,
-`tests/ml_pue_test.py`, `tests/ml_pipeline_test.py`).
+tests de Fase 1 sobre fixtures (`tests/ml_physics_test.py`,
+`tests/ml_economizer_test.py`, `tests/ml_pue_test.py`,
+`tests/ml_pipeline_test.py`) + 7 tests del dataset real en Silver
+(`tests/ml_green_ai_silver_test.py`).
 
 ## 2. Archivos creados
 
@@ -31,6 +42,18 @@ tests nuevos de Fase 1 (`tests/ml_physics_test.py`, `tests/ml_economizer_test.py
 | `tests/ml_physics_test.py`, `tests/ml_economizer_test.py`, `tests/ml_pue_test.py`, `tests/ml_pipeline_test.py` | Tests de Fase 1 |
 | `tests/conftest.py` (editado) | Agrega `ml-engine/` al `sys.path` |
 | `ml-engine/README.md` (editado) | Documentación de la Fase 1 |
+
+Segundo pase (cierre de gate con datos reales):
+
+| Archivo | Qué hace |
+|---------|----------|
+| `ml-engine/scripts/silverize_green_ai.py` | Único punto que toca `data/raw/`: valida el CSV de Kaggle con Pandera y escribe Silver + sidecar de lineage MIT |
+| `ml-engine/ml_engine/schemas.py` (editado) | `GreenAiTelemetrySilverSchema` (esquema real medido, 15 columnas, estricto) |
+| `ml-engine/ml_engine/loaders.py` (editado) | `load_green_ai_telemetry()` desde Silver; `data/raw/` sigue prohibido |
+| `ml-engine/ml_engine/train.py` (editado) | Nota de `gate_fase1.pending` actualizada con la ruta real (SMN observado) |
+| `data/silver/green_ai_dc_energy_efficiency.parquet` + `.parquet.meta.json` | 10 000 filas validadas + lineage (`source`, `license: MIT`, `attribution_required`, `ingested_at`) |
+| `data/raw/green_ai_telemetry/README.md` | Procedencia, licencia MIT, comando de descarga y gotcha de la región `NA` (archivos de datos sin trackear) |
+| `tests/ml_green_ai_silver_test.py` | 7 tests: validación Silver, lineage MIT, protección de `raw`, hallazgos de esquema |
 
 Merge de Fase 0 hecho en local (`git merge N2026-2027/wt-fase0`, fast-forward a
 `0fd21b9`). Docs base (`README.md`, `DataCenterDatasets.MD`,
@@ -76,18 +99,86 @@ con telemetría real.
 
 Reproducción: `cd ml-engine && python -m ml_engine.train` (determinista).
 
-## 5. Qué falta para correr con datos reales (gate Fase 1)
+## 5. Cierre del gate con datos reales (Fase 1)
 
-1. Que wt-ingestion baje SMN (CC BY 4.0) y Green AI Telemetry (MIT) y wt-batch
-   deje tablas validadas en `data/silver/` con columnas
-   `timestamp/zone/temp_c/rh_pct` (clima) y
-   `timestamp/zone/it_load_kw/cooling_power_kw/outdoor_temp_c/rh_pct` (telemetría):
-   `load_climate(allow_synthetic=False)` ya las toma sin cambiar el pipeline.
-2. Cargar Green AI Telemetry en silver y re-correr `python -m ml_engine.train`
-   para cerrar el gate: **MAE de punto de rocío dentro de umbral con ese
-   dataset** (hoy queda `pending`, umbral provisorio 0.5 °C).
-3. Recalcular el umbral y el flag de confianza contra datos argentinos reales
-   para bajar `domain_shift` (Green AI es de EEUU; falta telemetría del design
-   partner en MMP/PMF).
-4. Validar el PUE estimado contra `pue` medido de la telemetría real y
-   re-calibrar `PUEConfig` (COP, overhead, fracciones de ventiladores).
+**Estado: NO CERRADO — bloqueado por falta de datos observados, no por
+credenciales ni por código.** (Cierre aprobado por el coordinador: opción A.)
+
+Qué se hizo en este segundo pase:
+
+1. **Credenciales Kaggle presentes** (`~/.kaggle/kaggle.json` + CLI `kaggle`):
+   no hizo falta inventar nada. Dataset descargado a
+   `data/raw/green_ai_telemetry/` (procedencia y atribución MIT en el README
+   de ese directorio; los archivos quedan sin trackear, se regeneran con el
+   comando indicado).
+2. **Cargado validado a Silver**: `ml-engine/scripts/silverize_green_ai.py`
+   (único punto de `ml-engine` que toca `data/raw/`) valida con
+   `GreenAiTelemetrySilverSchema` (Pandera, estricto) y escribe
+   `data/silver/green_ai_dc_energy_efficiency.parquet` (10 000 filas, 0 nulos)
+   + `...parquet.meta.json` con los tags de lineage (`source`, `license: MIT`,
+   `attribution_required: true`, `ingested_at`, `lineage`). Lectura posterior
+   solo por `load_green_ai_telemetry()` desde Silver.
+3. **Intento de entrenamiento real**: `train_and_export(allow_synthetic=False)`
+   → `NoValidatedDataError`: no hay clima observado (temperatura/humedad/punto
+   de rocío) en `data/silver/`, así que **el MAE real de punto de rocío no es
+   computable** y los artefactos siguen en `0.1.0` sobre fixtures sintéticas
+   (`gate_fase1.status = provisional_synthetic`).
+4. **Tests**: `68 passed` en verde, incluidos 7 tests nuevos que fijan el
+   hallazgo (esquema real vs contrato v1, región `NA` no perdida como NaN,
+   atribución MIT, `ml-engine` sin tocar `data/raw/` en el loader).
+
+### Por qué el gate no se puede cerrar con Green AI tal cual
+
+| Problema | Detalle |
+|----------|---------|
+| Sin columnas de clima observado | Las 15 columnas son `server_type, cooling_type, datacenter_region, time_of_day, workload_intensity, cpu_utilization, memory_utilization, network_throughput_gbps, inlet_temperature_c, cooling_efficiency, power_consumption_kw, carbon_emission_kg, compute_cost_usd, pue, energy_efficiency_class`: **no hay humedad, ni temperatura exterior, ni punto de rocío, ni timestamp**. Hay temperatura *interior* (`inlet_temperature_c`), que no es la entrada del modelo. |
+| Metadata del propio dataset | `dataset_metadata.json`: *"Synthetic dataset for data center energy efficiency experiments"* — no es telemetría observada. |
+| Sin ground truth de rocío | Ningún dataset Kaggle del registro trae punto de rocío medido, así que un MAE contra fórmula de referencia no sería una medición independiente (opción B descartada por el coordinador). |
+| Contrato Fase 0 no coincide | `core.contracts.GreenAiTelemetryV1` espera `timestamp, pue, it_load_kw, cooling_power_kw, total_power_kw[, outdoor_temp_c, humidity_pct]` con `extra="forbid"`: el archivo real lo rechaza (ver `tests/ml_green_ai_silver_test.py::test_core_contract_v1_does_not_match_real_dataset`). |
+
+### Definición del gate para cerrarlo con datos observados
+
+Gate de Fase 1 (re-definido para poder medirlo):
+
+1. **Fuente**: clima horario **observado** del SMN (CC BY 4.0) — temperatura y
+   humedad relativa observadas por estación/hora; punto de rocío observado si
+   la fuente lo trae (el contrato `SmnClimaHorarioV1` ya prevé
+   `punto_rocio_c` opcional).
+2. **Ruta**: `ingestion-api/` (wt-ingestion) → `data/raw/` → validación
+   Pandera en `batch-pipelines/` (wt-batch) → **`data/silver/`** con columnas
+   `timestamp, zone, temp_c, rh_pct[, dew_point_c]` (esquema
+   `ClimateSilverSchema`, ya implementado). *Esa ingesta la pide el
+   coordinador a Data Center Ingesta.*
+3. **Ejecución**: `cd ml-engine && python -m ml_engine.train` con
+   `allow_synthetic=False` → CV temporal sin shuffle (5 folds, ventana
+   expansiva) sobre datos reales.
+4. **Umbral**: MAE de punto de rocío **≤ 0.5 °C** (`MAE_THRESHOLD_C`) en el
+   conjunto de test temporal. Si `dew_point_c` observado no viene en la fuente,
+   el MAE se mide contra el punto de rocío de referencia de la estación o se
+   usa el baseline Magnus como truth solo si hay una segunda fuente
+   independiente; sin eso, el gate queda **pendiente de medición**, no por
+   defecto en verde.
+5. **Artefactos**: re-versionar `ml-engine/artifacts/<version>/` con las
+   métricas reales, `data.source = silver`, `confidence.flag` subido a
+   `medium` y `domain_shift` recalibrado (los datos siguen siendo de EEUU/SMN,
+   no de un design partner).
+
+### Cambio de contrato necesario (para Arquitecto / Integrador — NO implementado aquí)
+
+No se tocó `core/contracts.py` (los contratos son compartidos y versionados;
+el cambio lo revisa el Arquitecto / Integrador). Queda documentado:
+
+- **Opción 1 (recomendada): contrato nuevo** `GreenAiTelemetryRealV1` con el
+  esquema medido: `server_type, cooling_type, datacenter_region, time_of_day`
+  (categóricos), `workload_intensity, cpu_utilization, memory_utilization,
+  network_throughput_gbps, inlet_temperature_c, cooling_efficiency,
+  power_consumption_kw, carbon_emission_kg, compute_cost_usd, pue,
+  energy_efficiency_class`. `GreenAiTelemetryV1` queda como está para no
+  romper nada (es el esquema *esperado* de una telemetría de DC con clima
+  exterior, que es lo que necesitará el Motor 2 en MMP/PMF).
+- **Opción 2: `GreenAiTelemetryV2` + migración explícita** solo si se decide
+  que el contrato debe describir el dataset real; exige el proceso de Fase 0:
+  sin breaking changes sin migración documentada.
+- Ojo con la región `NA` (North America): cualquier conector debe leer el CSV
+  con `keep_default_na=False`, o `NA` se pierde como NaN (3 990 filas).
+
