@@ -1,0 +1,1 @@
+"""Fixtures sinteticos para tests de batch-pipelines (no son datos productivos)."""
